@@ -41,10 +41,12 @@ def verificar_senha(senha, hash_armazenado, salt_armazenado):
 
         salt = bytes.fromhex(salt_armazenado)
 
-        hash_calculado, _ = gerar_hash_senha(
-            senha,
-            salt
-        )
+        hash_calculado = hashlib.pbkdf2_hmac(
+            "sha256",
+            senha.encode("utf-8"),
+            salt,
+            ITERACOES_PBKDF2
+        ).hex()
 
         return hmac.compare_digest(
             hash_calculado,
@@ -89,7 +91,6 @@ def criar_usuario(
 
     with closing(conectar()) as conexao:
         with conexao:
-            # Verifica a autorização do operador.
             autorizado = conexao.execute(
                 """
                 SELECT 1
@@ -114,7 +115,6 @@ def criar_usuario(
                     "podem criar usuários."
                 )
 
-            # Confere se o perfil solicitado existe.
             perfil = conexao.execute(
                 """
                 SELECT id
@@ -127,7 +127,6 @@ def criar_usuario(
             if perfil is None:
                 raise ValueError("Perfil não encontrado.")
 
-            # Confere o vínculo opcional com colaborador.
             if colaborador_id is not None:
                 colaborador = conexao.execute(
                     """
@@ -147,7 +146,6 @@ def criar_usuario(
                         "colaborador inativo."
                     )
 
-            # Cria a conta.
             cursor = conexao.execute(
                 """
                 INSERT INTO usuarios (
@@ -171,7 +169,6 @@ def criar_usuario(
 
             novo_usuario_id = cursor.lastrowid
 
-            # Atribui o perfil inicial.
             conexao.execute(
                 """
                 INSERT INTO usuario_perfis (
@@ -188,7 +185,6 @@ def criar_usuario(
                 )
             )
 
-            # Registra a criação na auditoria.
             conexao.execute(
                 """
                 INSERT INTO auditoria (
@@ -252,3 +248,133 @@ def autenticar_usuario(email, senha):
         "id": usuario["id"],
         "email": usuario["email"]
     }
+
+
+def desativar_usuario(operador_id, usuario_id):
+    """Desativa uma conta e registra o evento na auditoria."""
+
+    if not isinstance(operador_id, int) or operador_id <= 0:
+        raise ValueError("ID do operador inválido.")
+
+    if not isinstance(usuario_id, int) or usuario_id <= 0:
+        raise ValueError("ID do usuário inválido.")
+
+    data_evento = datetime.now(timezone.utc).isoformat()
+
+    with closing(conectar()) as conexao:
+        with conexao:
+            # Verifica se o operador está ativo e autorizado.
+            autorizado = conexao.execute(
+                """
+                SELECT 1
+                FROM usuarios u
+                JOIN usuario_perfis up
+                    ON up.usuario_id = u.id
+                JOIN perfil_permissoes pp
+                    ON pp.perfil_id = up.perfil_id
+                JOIN permissoes p
+                    ON p.id = pp.permissao_id
+                WHERE u.id = ?
+                  AND u.ativo = 1
+                  AND p.codigo = 'permissao.gerenciar'
+                LIMIT 1
+                """,
+                (operador_id,)
+            ).fetchone()
+
+            if autorizado is None:
+                raise PermissionError(
+                    "Acesso negado. Somente Administradores "
+                    "ativos podem desativar usuários."
+                )
+
+            # Impede a desativação da própria conta.
+            if operador_id == usuario_id:
+                raise ValueError(
+                    "Não é permitido desativar a própria conta."
+                )
+
+            # Localiza a conta que será desativada.
+            usuario = conexao.execute(
+                """
+                SELECT id, email, ativo, colaborador_id
+                FROM usuarios
+                WHERE id = ?
+                """,
+                (usuario_id,)
+            ).fetchone()
+
+            if usuario is None:
+                raise ValueError("Usuário não encontrado.")
+
+            if usuario["ativo"] != 1:
+                raise ValueError("O usuário já está inativo.")
+
+            # Verifica se o usuário possui perfil Administrador.
+            administrador = conexao.execute(
+                """
+                SELECT 1
+                FROM usuario_perfis up
+                JOIN perfis p
+                    ON p.id = up.perfil_id
+                WHERE up.usuario_id = ?
+                  AND p.nome = 'Administrador'
+                LIMIT 1
+                """,
+                (usuario_id,)
+            ).fetchone()
+
+            # Protege o último Administrador ativo.
+            if administrador is not None:
+                total_administradores = conexao.execute(
+                    """
+                    SELECT COUNT(DISTINCT u.id)
+                    FROM usuarios u
+                    JOIN usuario_perfis up
+                        ON up.usuario_id = u.id
+                    JOIN perfis p
+                        ON p.id = up.perfil_id
+                    WHERE u.ativo = 1
+                      AND p.nome = 'Administrador'
+                    """
+                ).fetchone()[0]
+
+                if total_administradores <= 1:
+                    raise ValueError(
+                        "Não é permitido desativar o último "
+                        "Administrador ativo."
+                    )
+
+            # Desativa a conta.
+            conexao.execute(
+                """
+                UPDATE usuarios
+                SET ativo = 0
+                WHERE id = ? AND ativo = 1
+                """,
+                (usuario_id,)
+            )
+
+            # Registra a operação na auditoria.
+            conexao.execute(
+                """
+                INSERT INTO auditoria (
+                    colaborador_id,
+                    evento,
+                    descricao,
+                    data_evento,
+                    operador_id
+                )
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    usuario["colaborador_id"],
+                    "USUARIO_DESATIVADO",
+                    (
+                        f"Usuário ID {usuario_id} "
+                        f"({usuario['email']}) desativado."
+                    ),
+                    data_evento,
+                    operador_id
+                )
+            )

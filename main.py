@@ -3,7 +3,11 @@ from contextlib import closing
 from getpass import getpass
 
 from modules.database import conectar, inicializar_banco
-from modules.auth import autenticar_usuario, criar_usuario
+from modules.auth import (
+    autenticar_usuario,
+    criar_usuario,
+    desativar_usuario
+)
 from modules.rbac import (
     listar_perfis_usuario,
     usuario_tem_permissao,
@@ -178,6 +182,7 @@ def gerenciar_perfis(operador_id):
         print("2 - Atribuir perfil")
         print("3 - Revogar perfil")
         print("4 - Cadastrar novo usuário")
+        print("5 - Desativar usuário")
         print("0 - Voltar")
 
         opcao = input("Escolha uma opção: ").strip()
@@ -285,6 +290,31 @@ def gerenciar_perfis(operador_id):
                 print(
                     "\nUsuário criado com sucesso! "
                     f"ID: {novo_usuario_id}"
+                )
+
+            elif opcao == "5":
+                print("\n--- Desativação de usuário ---")
+
+                usuario_id = int(
+                    input("ID do usuário a desativar: ")
+                )
+
+                confirmacao = input(
+                    "Confirma a desativação deste usuário? (S/N): "
+                ).strip().upper()
+
+                if confirmacao != "S":
+                    print("\nOperação cancelada.")
+                    continue
+
+                desativar_usuario(
+                    operador_id,
+                    usuario_id
+                )
+
+                print(
+                    "\nUsuário desativado com sucesso. "
+                    "Evento registrado na auditoria."
                 )
 
             elif opcao == "0":
