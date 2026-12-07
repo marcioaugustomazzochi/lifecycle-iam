@@ -166,12 +166,6 @@ As evidências incluem:
 - **05 — Proteção do Administrador:** documentação do teste que confirmou o bloqueio da revogação do último perfil de Administrador ativo.
 - **06 — Auditoria de Desativação de Usuário:** captura do registro de criação e posterior desativação de uma conta temporária, demonstrando o evento `USUARIO_DESATIVADO`, com identificação do operador responsável e data da operação.
 
-### Registro de Auditoria — Desativação de Usuário
-
-A imagem abaixo demonstra o registro da criação e posterior desativação da conta temporária, incluindo a identificação do operador responsável.
-
-![Auditoria de Desativação de Usuário](docs/evidencias/06-auditoria-desativacao-usuario.png)
-
 ---
 
 ## 🔐 Ambiente de Desenvolvimento e Segurança
