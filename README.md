@@ -164,7 +164,7 @@ As evidências incluem:
 - **02 — Consulta de Colaboradores:** visualização dos colaboradores cadastrados.
 - **03 e 04 — Histórico de Auditoria:** registros das operações realizadas.
 - **05 — Proteção do Administrador:** documentação do teste que confirmou o bloqueio da revogação do último perfil de Administrador ativo.
-- **06 — Auditoria de Desativação de Usuário:** captura do registro de criação e posterior desativação de uma conta temporária, demonstrando o evento `USUARIO_DESATIVADO`, com identificação do operador responsável e data da operação.
+- **06 — Auditoria de Desativação de Usuário:** captura do registro de desativação de uma conta temporária, demonstrando o evento `USUARIO_DESATIVADO`, com identificação do operador responsável e data da operação.
 
 ---
 
