@@ -192,12 +192,6 @@ O projeto busca demonstrar, de maneira prática, como controles de acesso e proc
 
 ---
 
-## 🔗 Repositório no GitHub
-
-[LifeCycle IAM — Acessar projeto](https://github.com/marcioaugustomazzochi/lifecycle-iam)
-
----
-
 ## 📄 Licença
 
 Este projeto está disponibilizado sob a licença MIT.
