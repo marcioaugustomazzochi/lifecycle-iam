@@ -200,6 +200,7 @@ lifecycle-iam/
 │       ├── 03-historico-auditoria-parte1 a 4.png
 │       ├── 04-historico-auditoria-parte 2 - 5 a 7.png
 │       ├── 05-validacao-protecao-administrador.md
+│       ├── 06-auditoria-desativacao-usuario.png
 │       └── DESCRICAO.md
 │
 ├── modules/
@@ -231,7 +232,11 @@ As evidências incluem:
 
 05 — Proteção do Administrador: documentação do teste que confirmou o bloqueio da revogação do último perfil de Administrador ativo.
 
-Os testes funcionais também validaram a desativação administrativa de uma conta temporária, com confirmação da operação e geração automática do evento USUARIO_DESATIVADO na auditoria.
+06 — Auditoria de Desativação de Usuário: captura do registro de criação e posterior desativação de uma conta temporária, demonstrando o evento USUARIO_DESATIVADO, com identificação do operador responsável e data da operação.
+
+Registro de auditoria — Desativação de usuário:
+
+
 
 🔐 Ambiente de Desenvolvimento e Segurança
 
